@@ -8,11 +8,37 @@ import org.springframework.amqp.rabbit.annotation.RabbitListener;
 import org.springframework.stereotype.Service;
 
 import java.math.BigDecimal;
+import java.time.LocalDate;
+import java.util.HashMap;
+import java.util.Map;
 
 @Service
 public class PagoService {
     
     private static final BigDecimal PRECIO_MEMBRESIA = new BigDecimal("99.99");
+    
+    private final Map<Long, LocalDate> pagosVigentes = new HashMap<>();
+    
+    public PagoService() {
+        cargarDatosPrueba();
+    }
+    
+    private void cargarDatosPrueba() {
+
+        pagosVigentes.put(1L, LocalDate.now().plusMonths(1));
+        pagosVigentes.put(2L, LocalDate.now().plusDays(15));  
+        pagosVigentes.put(3L, LocalDate.now().minusDays(5));  
+        pagosVigentes.put(4L, LocalDate.now().plusWeeks(2));  
+        pagosVigentes.put(5L, LocalDate.now().plusMonths(3)); 
+    }
+    
+    public boolean esPagoVigente(Long userId) {
+        LocalDate fechaVencimiento = pagosVigentes.get(userId);
+        if (fechaVencimiento == null) {
+            return false; 
+        }
+        return fechaVencimiento.isAfter(LocalDate.now());
+    }
     
     @RabbitListener(queues = RabbitMQConfig.PAGOS_QUEUE)
     public void procesarPagoMembresia(PagoMessage pago) {
